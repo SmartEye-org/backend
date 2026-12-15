@@ -1,5 +1,6 @@
 import { Building } from 'src/modules/buildings/entities/building.entity';
 import { Detection } from 'src/modules/detections/entities/detection.entity';
+import { Floor } from 'src/modules/floors/entities/floor.entity';
 import {
   Entity,
   Column,
@@ -97,6 +98,30 @@ export class Camera {
 
   @Column({ default: 0 })
   frame_count: number; // Total frames processed
+
+  // Floor placement (Phase 1)
+  @Column({ type: 'uuid', nullable: true })
+  floor_id: string | null;
+
+  @ManyToOne(() => Floor, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'floor_id' })
+  floor: Floor;
+
+  /** Position on floorplan as percentage (0-100) */
+  @Column({ type: 'float', nullable: true })
+  map_x: number | null;
+
+  @Column({ type: 'float', nullable: true })
+  map_y: number | null;
+
+  @Column({ type: 'float', nullable: true })
+  fov_angle: number | null; // degrees from north
+
+  @Column({ type: 'float', nullable: true })
+  fov_width: number | null; // FOV cone width in degrees
+
+  @Column({ type: 'float', nullable: true })
+  fov_range: number | null; // FOV range as % of map size
 
   // Multi-tenant
   @Column({ type: 'uuid' })

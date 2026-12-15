@@ -66,6 +66,25 @@ export class Violation {
   @Column({ length: 255 })
   location: string;
 
+  // Floor placement (Phase 1) — resolved from camera at creation time
+  @Column({ type: 'uuid', nullable: true })
+  floor_id: string | null;
+
+  /** Position on floorplan as percentage (0-100), copied from camera */
+  @Column({ type: 'float', nullable: true })
+  map_x: number | null;
+
+  @Column({ type: 'float', nullable: true })
+  map_y: number | null;
+
+  /** AI inference metadata: confidence, bbox, track_id */
+  @Column({ type: 'jsonb', nullable: true })
+  ai_metadata: {
+    confidence?: number;
+    bbox?: [number, number, number, number];
+    track_id?: string;
+  } | null;
+
   // Evidence
   @Column({ length: 500, nullable: true })
   snapshot_url: string;

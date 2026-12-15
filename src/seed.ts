@@ -19,6 +19,7 @@ import {
   CameraZoneType,
   StreamType,
 } from './modules/cameras/entities/camera.entity';
+import { Floor } from './modules/floors/entities/floor.entity';
 import * as bcrypt from 'bcrypt';
 import * as dotenv from 'dotenv';
 
@@ -43,6 +44,7 @@ async function seed() {
   const buildingRepo = AppDataSource.getRepository(Building);
   const userRepo = AppDataSource.getRepository(User);
   const cameraRepo = AppDataSource.getRepository(Camera);
+  const floorRepo = AppDataSource.getRepository(Floor);
 
   // --- Building ---
   let building = await buildingRepo.findOne({ where: { code: 'DEMO' } });
@@ -121,66 +123,154 @@ async function seed() {
     console.log(`ℹ️  Security guard already exists`);
   }
 
+  // --- Floors ---
+  const floorSeeds = [
+    { name: 'Tầng hầm B1', level: -1 },
+    { name: 'Tầng trệt (Ground)', level: 0 },
+    { name: 'Tầng 1', level: 1 },
+    { name: 'Tầng 5', level: 5 },
+  ];
+
+  const floorMap: Record<number, Floor> = {};
+  for (const seed of floorSeeds) {
+    let floor = await floorRepo.findOne({
+      where: { building_id: building.id, level: seed.level },
+    });
+    if (!floor) {
+      floor = floorRepo.create({
+        name: seed.name,
+        level: seed.level,
+        building_id: building.id,
+      });
+      floor = await floorRepo.save(floor);
+      console.log(
+        `✅ Floor: ${floor.name} (level=${floor.level}, id=${floor.id})`,
+      );
+    } else {
+      console.log(`ℹ️  Floor already exists: ${floor.name}`);
+    }
+    floorMap[seed.level] = floor;
+  }
+
   // --- Cameras ---
-  const cameraSeeds = [
+  interface CameraSeed {
+    id: string;
+    name: string;
+    location: string;
+    zone_type: CameraZoneType;
+    rtsp_url: string;
+    stream_url: string;
+    stream_type: StreamType;
+    fps: number;
+    resolution: string;
+    floorLevel: number;
+    map_x: number;
+    map_y: number;
+    fov_angle: number;
+  }
+
+  const cameraSeeds: CameraSeed[] = [
     {
       id: 'camera-lobby-01',
       name: 'Lobby Camera 1',
-      location: 'Main Lobby - Ground Floor',
+      location: 'Floor 1 - Main Lobby',
       zone_type: CameraZoneType.LOBBY,
-      rtsp_url: 'rtsp://localhost:8554/stream1',
-      stream_url: 'rtsp://localhost:8554/stream1',
+      rtsp_url: 'rtsp://localhost:8554/camera1',
+      stream_url: 'rtsp://localhost:8554/camera1',
       stream_type: StreamType.RTSP,
       fps: 5,
       resolution: '1920x1080',
+      floorLevel: 1,
+      map_x: 35,
+      map_y: 50,
+      fov_angle: 90,
     },
     {
       id: 'camera-entrance-01',
       name: 'Entrance Camera 1',
-      location: 'Main Entrance',
+      location: 'Floor 1 - Main Entrance',
       zone_type: CameraZoneType.ENTRANCE,
-      rtsp_url: 'rtsp://localhost:8554/stream2',
-      stream_url: 'rtsp://localhost:8554/stream2',
+      rtsp_url: 'rtsp://localhost:8554/camera1',
+      stream_url: 'rtsp://localhost:8554/camera1',
       stream_type: StreamType.RTSP,
       fps: 5,
       resolution: '1920x1080',
+      floorLevel: 1,
+      map_x: 15,
+      map_y: 85,
+      fov_angle: 45,
     },
     {
       id: 'camera-elevator-01',
       name: 'Elevator Camera 1',
-      location: 'Elevator B1',
+      location: 'Floor 1 - Elevator Hall',
       zone_type: CameraZoneType.ELEVATOR,
-      rtsp_url: 'rtsp://localhost:8554/stream1',
-      stream_url: 'rtsp://localhost:8554/stream1',
+      rtsp_url: 'rtsp://localhost:8554/camera2',
+      stream_url: 'rtsp://localhost:8554/camera2',
       stream_type: StreamType.RTSP,
       fps: 5,
       resolution: '1280x720',
+      floorLevel: 1,
+      map_x: 65,
+      map_y: 50,
+      fov_angle: 180,
     },
     {
-      id: 'camera-restricted-01',
-      name: 'Server Room Camera',
-      location: 'Server Room - Basement',
-      zone_type: CameraZoneType.RESTRICTED,
-      rtsp_url: 'rtsp://localhost:8554/stream2',
-      stream_url: 'rtsp://localhost:8554/stream2',
+      id: 'camera-hallway-05',
+      name: 'Hallway Camera 5F',
+      location: 'Floor 5 - Residential Hallway',
+      zone_type: CameraZoneType.FLOOR,
+      rtsp_url: 'rtsp://localhost:8554/camera2',
+      stream_url: 'rtsp://localhost:8554/camera2',
       stream_type: StreamType.RTSP,
       fps: 3,
       resolution: '1280x720',
+      floorLevel: 5,
+      map_x: 50,
+      map_y: 30,
+      fov_angle: 270,
+    },
+    {
+      id: 'camera-parking-b1',
+      name: 'Parking Camera B1',
+      location: 'Basement B1 - Parking',
+      zone_type: CameraZoneType.RESTRICTED,
+      rtsp_url: 'rtsp://localhost:8554/camera3',
+      stream_url: 'rtsp://localhost:8554/camera3',
+      stream_type: StreamType.RTSP,
+      fps: 5,
+      resolution: '1280x720',
+      floorLevel: -1,
+      map_x: 50,
+      map_y: 50,
+      fov_angle: 0,
     },
   ];
 
   for (const seed of cameraSeeds) {
-    const exists = await cameraRepo.findOne({ where: { id: seed.id } });
+    const { floorLevel, ...cameraData } = seed;
+    const floor = floorMap[floorLevel];
+    const exists = await cameraRepo.findOne({ where: { id: cameraData.id } });
+
+    // Convert to target camera payload structure compatible with Camera entity
+    const payload = {
+      ...cameraData,
+      status: CameraStatus.OFFLINE,
+      building_id: building.id,
+      floor_id: floor?.id ?? undefined,
+    };
+
     if (!exists) {
-      const camera = cameraRepo.create({
-        ...seed,
-        status: CameraStatus.OFFLINE,
-        building_id: building.id,
-      });
+      const camera = cameraRepo.create(payload);
       await cameraRepo.save(camera);
-      console.log(`✅ Camera: ${camera.name} (${camera.id})`);
+      console.log(
+        `✅ Camera: ${payload.name} (${payload.id}) → floor: ${floor?.name ?? 'none'}`,
+      );
     } else {
-      console.log(`ℹ️  Camera already exists: ${seed.id}`);
+      await cameraRepo.save({ ...exists, ...payload });
+      console.log(
+        `ℹ️  Camera updated: ${cameraData.id} → floor: ${floor?.name ?? 'none'}`,
+      );
     }
   }
 
@@ -190,7 +280,7 @@ async function seed() {
   console.log('  Admin       : admin@smarteyes.vn / Admin@123456');
   console.log('  Security    : security@smarteyes.vn / Security@123');
   console.log(
-    '\n📷 Demo cameras: camera-lobby-01, camera-entrance-01, camera-elevator-01, camera-restricted-01',
+    '\n📷 Demo cameras: camera-lobby-01, camera-entrance-01, camera-elevator-01, camera-hallway-05, camera-parking-b1',
   );
 
   await AppDataSource.destroy();

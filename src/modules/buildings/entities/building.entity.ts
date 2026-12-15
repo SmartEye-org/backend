@@ -1,4 +1,5 @@
 import { Camera } from 'src/modules/cameras/entities/camera.entity';
+import { Floor } from 'src/modules/floors/entities/floor.entity';
 import { Resident } from 'src/modules/residents/entities/resident.entity';
 import { User } from 'src/modules/users/entities/user.entity';
 import {
@@ -60,6 +61,9 @@ export class Building {
 
   @OneToMany(() => Camera, (camera) => camera.building)
   cameras: Camera[];
+
+  @OneToMany(() => Floor, (floor) => floor.building)
+  floors: Floor[];
 
   @OneToMany(() => Resident, (resident) => resident.building)
   residents: Resident[];

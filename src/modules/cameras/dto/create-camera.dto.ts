@@ -3,9 +3,10 @@ import {
   IsOptional,
   IsEnum,
   IsInt,
+  IsNumber,
+  IsUUID,
   Min,
   Max,
-  IsUUID,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { CameraZoneType, StreamType } from '../entities/camera.entity';
@@ -92,4 +93,35 @@ export class CreateCameraDto {
   })
   @IsUUID()
   building_id: string;
+
+  // Phase 1: floor placement
+  @ApiPropertyOptional({ description: 'Floor UUID' })
+  @IsUUID()
+  @IsOptional()
+  floor_id?: string;
+
+  @ApiPropertyOptional({ description: 'X position on floorplan (0-100%)', example: 42.5 })
+  @IsNumber()
+  @IsOptional()
+  map_x?: number;
+
+  @ApiPropertyOptional({ description: 'Y position on floorplan (0-100%)', example: 61.2 })
+  @IsNumber()
+  @IsOptional()
+  map_y?: number;
+
+  @ApiPropertyOptional({ description: 'FOV angle in degrees' })
+  @IsNumber()
+  @IsOptional()
+  fov_angle?: number;
+
+  @ApiPropertyOptional({ description: 'FOV cone width in degrees' })
+  @IsNumber()
+  @IsOptional()
+  fov_width?: number;
+
+  @ApiPropertyOptional({ description: 'FOV range as % of map size' })
+  @IsNumber()
+  @IsOptional()
+  fov_range?: number;
 }
