@@ -429,12 +429,15 @@ export class DetectionsService {
     cameraId: string,
     location: string,
   ): Promise<void> {
+    // Load camera once to get building_id + floor placement
+    const camera = await this.cameraRepo.findOne({ where: { id: cameraId } });
+
     for (const v of violations) {
       try {
         const violationType = this.mapToViolationType(v.violation_type ?? '');
         const severity = this.mapToSeverity(v.violation_severity ?? '');
 
-        if (!violationType) continue; // Skip unknown types
+        if (!violationType) continue;
 
         const created = await this.violationsService.create({
           track_id: v.track_id,
@@ -444,21 +447,26 @@ export class DetectionsService {
           location,
           description: v.violation_description ?? `${v.action} detected`,
           timestamp: v.timestamp || new Date().toISOString(),
+          // Auto-resolve floor anchor from camera placement
+          floor_id: camera?.floor_id ?? undefined,
+          map_x: camera?.map_x ?? undefined,
+          map_y: camera?.map_y ?? undefined,
+          ai_metadata: {
+            confidence: v.confidence,
+            bbox: v.bbox as [number, number, number, number],
+            track_id: v.track_id,
+          },
         });
 
-        // Broadcast violation alert via Socket.IO
-        this.eventsGateway.broadcastViolation({
-          id: created.id,
-          camera_id: cameraId,
-          track_id: v.track_id,
-          violation_type: violationType,
-          severity,
-          description: created.description,
-          timestamp: created.timestamp,
-        });
+        // Broadcast enriched violation payload (Phase 1 — includes map_anchor)
+        const payload = this.violationsService.buildEventPayload(
+          created,
+          camera?.building_id ?? null,
+        );
+        this.eventsGateway.broadcastViolation(payload);
 
         this.logger.warn(
-          `⚠️  Violation created: ${violationType} [${severity}] track=${v.track_id} cam=${cameraId}`,
+          `⚠️  Violation created: ${violationType} [${severity}] track=${v.track_id} cam=${cameraId} floor=${camera?.floor_id ?? 'none'}`,
         );
       } catch (err) {
         this.logger.error(`Failed to create violation for track ${v.track_id}:`, err);

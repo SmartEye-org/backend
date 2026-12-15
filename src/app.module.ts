@@ -19,6 +19,7 @@ import { TrackingRoutesModule } from './modules/tracking-routes/tracking-routes.
 import { ViolationsModule } from './modules/violations/violations.module';
 import { NgsiLdsModule } from './modules/ngsi-lds/ngsi-lds.module';
 import { StatisticsModule } from './modules/statistics/statistics.module';
+import { FloorsModule } from './modules/floors/floors.module';
 
 @Module({
   imports: [
@@ -65,6 +66,7 @@ import { StatisticsModule } from './modules/statistics/statistics.module';
     ViolationsModule,
     NgsiLdsModule,
     StatisticsModule,
+    FloorsModule,
   ],
   controllers: [AppController],
   providers: [

@@ -2,6 +2,7 @@ import {
   Camera,
   CameraStatus,
   CameraZoneType,
+  StreamType,
 } from 'src/modules/cameras/entities/camera.entity';
 import {
   Resident,
@@ -43,7 +44,10 @@ async function seedDemoData() {
       location: 'Tầng 1 - Lối vào chính',
       zone_type: CameraZoneType.ENTRANCE,
       building_id: building.id,
-      status: CameraStatus.ONLINE,
+      status: CameraStatus.OFFLINE,
+      rtsp_url: 'rtsp://localhost:8554/camera1',
+      stream_url: 'rtsp://localhost:8554/camera1',
+      stream_type: StreamType.RTSP,
       fps: 25,
     },
     {
@@ -52,7 +56,10 @@ async function seedDemoData() {
       location: 'Tầng 1 - Sảnh',
       zone_type: CameraZoneType.LOBBY,
       building_id: building.id,
-      status: CameraStatus.ONLINE,
+      status: CameraStatus.OFFLINE,
+      rtsp_url: 'rtsp://localhost:8554/camera1',
+      stream_url: 'rtsp://localhost:8554/camera1',
+      stream_type: StreamType.RTSP,
       fps: 25,
     },
     {
@@ -61,7 +68,10 @@ async function seedDemoData() {
       location: 'Tầng 1-10',
       zone_type: CameraZoneType.ELEVATOR,
       building_id: building.id,
-      status: CameraStatus.ONLINE,
+      status: CameraStatus.OFFLINE,
+      rtsp_url: 'rtsp://localhost:8554/camera2',
+      stream_url: 'rtsp://localhost:8554/camera2',
+      stream_type: StreamType.RTSP,
       fps: 30,
     },
     {
@@ -70,7 +80,10 @@ async function seedDemoData() {
       location: 'Tầng 5',
       zone_type: CameraZoneType.FLOOR,
       building_id: building.id,
-      status: CameraStatus.ONLINE,
+      status: CameraStatus.OFFLINE,
+      rtsp_url: 'rtsp://localhost:8554/camera2',
+      stream_url: 'rtsp://localhost:8554/camera2',
+      stream_type: StreamType.RTSP,
       fps: 25,
     },
     {
@@ -79,7 +92,10 @@ async function seedDemoData() {
       location: 'Tầng hầm B1',
       zone_type: CameraZoneType.RESTRICTED,
       building_id: building.id,
-      status: CameraStatus.ONLINE,
+      status: CameraStatus.OFFLINE,
+      rtsp_url: 'rtsp://localhost:8554/camera3',
+      stream_url: 'rtsp://localhost:8554/camera3',
+      stream_type: StreamType.RTSP,
       fps: 25,
     },
   ];

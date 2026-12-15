@@ -10,12 +10,28 @@ import { AcknowledgeViolationDto } from './dto/acknowledge-violation.dto';
 
 export interface ViolationFilter {
   camera_id?: string;
+  floor_id?: string;
   violation_type?: ViolationType;
   severity?: ViolationSeverity;
   resolved?: boolean;
   acknowledged?: boolean;
   limit?: number;
   offset?: number;
+}
+
+/** Enriched violation payload for Socket.IO broadcasts */
+export interface ViolationEventPayload {
+  event_id: string;
+  type: 'violation';
+  building_id: string | null;
+  floor_id: string | null;
+  camera_id: string;
+  violation_type: ViolationType;
+  severity: ViolationSeverity;
+  timestamp: string;
+  map_anchor: { x: number | null; y: number | null; source: string };
+  evidence: { snapshot_url: string | null; video_url: string | null };
+  ai: { confidence?: number; bbox?: number[]; track_id?: string };
 }
 
 @Injectable()
@@ -29,13 +45,52 @@ export class ViolationsService {
     const violation = this.violationRepo.create({
       ...dto,
       timestamp: new Date(dto.timestamp),
+      floor_id: dto.floor_id ?? null,
+      map_x: dto.map_x ?? null,
+      map_y: dto.map_y ?? null,
+      ai_metadata: dto.ai_metadata ?? null,
     });
     return this.violationRepo.save(violation);
+  }
+
+  /**
+   * Build the enriched Socket.IO violation event payload.
+   * Call this after saving the violation — attach building_id from camera if available.
+   */
+  buildEventPayload(
+    violation: Violation,
+    buildingId: string | null,
+  ): ViolationEventPayload {
+    return {
+      event_id: String(violation.id),
+      type: 'violation',
+      building_id: buildingId,
+      floor_id: violation.floor_id ?? null,
+      camera_id: violation.camera_id,
+      violation_type: violation.violation_type,
+      severity: violation.severity,
+      timestamp: violation.timestamp.toISOString(),
+      map_anchor: {
+        x: violation.map_x ?? null,
+        y: violation.map_y ?? null,
+        source: 'camera',
+      },
+      evidence: {
+        snapshot_url: violation.snapshot_url ?? null,
+        video_url: violation.video_url ?? null,
+      },
+      ai: {
+        confidence: violation.ai_metadata?.confidence,
+        bbox: violation.ai_metadata?.bbox,
+        track_id: violation.ai_metadata?.track_id ?? violation.track_id,
+      },
+    };
   }
 
   async findAll(filter: ViolationFilter = {}): Promise<{ data: Violation[]; total: number }> {
     const {
       camera_id,
+      floor_id,
       violation_type,
       severity,
       resolved,
@@ -52,6 +107,7 @@ export class ViolationsService {
       .skip(offset);
 
     if (camera_id) qb.andWhere('v.camera_id = :camera_id', { camera_id });
+    if (floor_id) qb.andWhere('v.floor_id = :floor_id', { floor_id });
     if (violation_type) qb.andWhere('v.violation_type = :violation_type', { violation_type });
     if (severity) qb.andWhere('v.severity = :severity', { severity });
     if (resolved !== undefined) qb.andWhere('v.resolved = :resolved', { resolved });
@@ -89,7 +145,6 @@ export class ViolationsService {
     const violation = await this.findOne(id);
     violation.resolved = true;
     violation.resolved_at = new Date();
-    // Auto-acknowledge if not yet
     if (!violation.acknowledged) {
       violation.acknowledged = true;
       violation.acknowledged_by = userId;

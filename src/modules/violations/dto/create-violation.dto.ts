@@ -6,6 +6,8 @@ import {
   IsDateString,
   IsBoolean,
   IsUUID,
+  IsNumber,
+  IsObject,
   MaxLength,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
@@ -70,4 +72,29 @@ export class CreateViolationDto {
   @ApiProperty({ example: '2026-01-14T10:30:00Z' })
   @IsDateString()
   timestamp: string;
+
+  // Phase 1: floor placement
+  @ApiPropertyOptional({ example: 'uuid-floor-id' })
+  @IsUUID()
+  @IsOptional()
+  floor_id?: string;
+
+  @ApiPropertyOptional({ example: 42.5 })
+  @IsNumber()
+  @IsOptional()
+  map_x?: number;
+
+  @ApiPropertyOptional({ example: 61.2 })
+  @IsNumber()
+  @IsOptional()
+  map_y?: number;
+
+  @ApiPropertyOptional({ description: 'AI inference metadata' })
+  @IsObject()
+  @IsOptional()
+  ai_metadata?: {
+    confidence?: number;
+    bbox?: [number, number, number, number];
+    track_id?: string;
+  };
 }

@@ -46,6 +46,7 @@ export class ViolationsController {
   @Get()
   @ApiOperation({ summary: 'List violations with filters' })
   @ApiQuery({ name: 'camera_id', required: false })
+  @ApiQuery({ name: 'floor_id', required: false })
   @ApiQuery({ name: 'violation_type', required: false, enum: ViolationType })
   @ApiQuery({ name: 'severity', required: false, enum: ViolationSeverity })
   @ApiQuery({ name: 'resolved', required: false, type: Boolean })
@@ -54,6 +55,7 @@ export class ViolationsController {
   @ApiQuery({ name: 'offset', required: false, type: Number })
   findAll(
     @Query('camera_id') camera_id?: string,
+    @Query('floor_id') floor_id?: string,
     @Query('violation_type') violation_type?: ViolationType,
     @Query('severity') severity?: ViolationSeverity,
     @Query('resolved') resolved?: string,
@@ -63,6 +65,7 @@ export class ViolationsController {
   ) {
     const filter: ViolationFilter = {
       camera_id,
+      floor_id,
       violation_type,
       severity,
       resolved: resolved !== undefined ? resolved === 'true' : undefined,
