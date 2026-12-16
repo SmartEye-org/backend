@@ -4,22 +4,17 @@
  */
 import 'reflect-metadata';
 import { DataSource } from 'typeorm';
+import { BuildingStatus } from './domain/entities/building.entity';
 import {
-  Building,
-  BuildingStatus,
-} from './modules/buildings/entities/building.entity';
-import {
-  User,
-  UserRole,
-  UserStatus,
-} from './modules/users/entities/user.entity';
-import {
-  Camera,
   CameraStatus,
   CameraZoneType,
   StreamType,
-} from './modules/cameras/entities/camera.entity';
-import { Floor } from './modules/floors/entities/floor.entity';
+} from './domain/entities/camera.entity';
+import { UserRole, UserStatus } from './domain/entities/user.entity';
+import { BuildingOrmEntity } from './infrastructure/database/entities/building.orm-entity';
+import { CameraOrmEntity } from './infrastructure/database/entities/camera.orm-entity';
+import { FloorOrmEntity } from './infrastructure/database/entities/floor.orm-entity';
+import { UserOrmEntity } from './infrastructure/database/entities/user.orm-entity';
 import * as bcrypt from 'bcrypt';
 import * as dotenv from 'dotenv';
 
@@ -33,7 +28,9 @@ const AppDataSource = new DataSource({
   password: process.env.DB_PASSWORD || '123456',
   database:
     process.env.DB_NAME || process.env.DB_DATABASE || 'smart_residential',
-  entities: [__dirname + '/**/*.entity{.ts,.js}'],
+  entities: [
+    __dirname + '/infrastructure/database/entities/*.orm-entity{.ts,.js}',
+  ],
   synchronize: true,
 });
 
@@ -41,10 +38,10 @@ async function seed() {
   await AppDataSource.initialize();
   console.log('✅ Database connected');
 
-  const buildingRepo = AppDataSource.getRepository(Building);
-  const userRepo = AppDataSource.getRepository(User);
-  const cameraRepo = AppDataSource.getRepository(Camera);
-  const floorRepo = AppDataSource.getRepository(Floor);
+  const buildingRepo = AppDataSource.getRepository(BuildingOrmEntity);
+  const userRepo = AppDataSource.getRepository(UserOrmEntity);
+  const cameraRepo = AppDataSource.getRepository(CameraOrmEntity);
+  const floorRepo = AppDataSource.getRepository(FloorOrmEntity);
 
   // --- Building ---
   let building = await buildingRepo.findOne({ where: { code: 'DEMO' } });
@@ -131,7 +128,7 @@ async function seed() {
     { name: 'Tầng 5', level: 5 },
   ];
 
-  const floorMap: Record<number, Floor> = {};
+  const floorMap: Record<number, FloorOrmEntity> = {};
   for (const seed of floorSeeds) {
     let floor = await floorRepo.findOne({
       where: { building_id: building.id, level: seed.level },

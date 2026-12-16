@@ -1,29 +1,29 @@
 import {
-  Camera,
   CameraStatus,
   CameraZoneType,
   StreamType,
-} from 'src/modules/cameras/entities/camera.entity';
-import {
-  Resident,
-  ResidentStatus,
-} from 'src/modules/residents/entities/resident.entity';
+} from '../src/domain/entities/camera.entity';
+import { ResidentStatus } from '../src/domain/entities/resident.entity';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from '../src/app.module';
 import { Repository } from 'typeorm';
-import { Building } from 'src/modules/buildings/entities/building.entity';
+import { BuildingOrmEntity } from '../src/infrastructure/database/entities/building.orm-entity';
+import { CameraOrmEntity } from '../src/infrastructure/database/entities/camera.orm-entity';
+import { ResidentOrmEntity } from '../src/infrastructure/database/entities/resident.orm-entity';
 import { getRepositoryToken } from '@nestjs/typeorm';
 
 async function seedDemoData() {
   const app = await NestFactory.createApplicationContext(AppModule);
 
   // Get repositories
-  const buildingRepo = app.get<Repository<Building>>(
-    getRepositoryToken(Building),
+  const buildingRepo = app.get<Repository<BuildingOrmEntity>>(
+    getRepositoryToken(BuildingOrmEntity),
   );
-  const cameraRepo = app.get<Repository<Camera>>(getRepositoryToken(Camera));
-  const residentRepo = app.get<Repository<Resident>>(
-    getRepositoryToken(Resident),
+  const cameraRepo = app.get<Repository<CameraOrmEntity>>(
+    getRepositoryToken(CameraOrmEntity),
+  );
+  const residentRepo = app.get<Repository<ResidentOrmEntity>>(
+    getRepositoryToken(ResidentOrmEntity),
   );
 
   // Get demo building

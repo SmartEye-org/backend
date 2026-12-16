@@ -1,26 +1,23 @@
-import { NestFactory } from '@nestjs/core';
-import { ValidationPipe, Logger } from '@nestjs/common';
-import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
+import { Logger, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { NestFactory } from '@nestjs/core';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
-import { ResponseInterceptor } from './common/interceptors/response.interceptor';
-import { HttpExceptionFilter } from './common/filters/http-exception.filter';
+import { HttpExceptionFilter } from './presentation/http/filters/http-exception.filter';
+import { ResponseInterceptor } from './presentation/http/interceptors/response.interceptor';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const configService = app.get(ConfigService);
   const logger = new Logger('Bootstrap');
 
-  // Global prefix
   app.setGlobalPrefix('api/v1');
 
-  // CORS
   app.enableCors({
     origin: configService.get<string[]>('cors.origin'),
     credentials: configService.get<boolean>('cors.credentials'),
   });
 
-  // Validation pipe
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -32,13 +29,9 @@ async function bootstrap() {
     }),
   );
 
-  // Global interceptor for response wrapping
   app.useGlobalInterceptors(new ResponseInterceptor());
-
-  // Global exception filter
   app.useGlobalFilters(new HttpExceptionFilter());
 
-  // Swagger documentation
   const config = new DocumentBuilder()
     .setTitle(configService.get<string>('app.name') ?? 'Application API')
     .setDescription(
@@ -61,9 +54,8 @@ async function bootstrap() {
     },
   });
 
-  // Start server
-  const port = configService.get<number>('port');
-  await app.listen(port || 8080);
+  const port = configService.get<number>('port') || 3001;
+  await app.listen(port);
 
   logger.log(`🚀 Backend running on http://localhost:${port}`);
   logger.log(`📚 API Docs: http://localhost:${port}/api/docs`);

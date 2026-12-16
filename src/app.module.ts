@@ -1,36 +1,35 @@
+import { HttpModule } from '@nestjs/axios';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { HttpModule } from '@nestjs/axios';
-import { TypeOrmModule } from '@nestjs/typeorm';
-import configuration from './config/configuration';
-
-// Controllers & Services
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
-import { UsersModule } from './modules/users/users.module';
-import { AuthModule } from './modules/auth/auth.module';
 import { APP_GUARD } from '@nestjs/core';
-import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
-import { RolesGuard } from './modules/auth/guards/roles.guard';
-import { ResidentsModule } from './modules/residents/residents.module';
-import { CamerasModule } from './modules/cameras/cameras.module';
-import { DetectionsModule } from './modules/detections/detections.module';
-import { TrackingRoutesModule } from './modules/tracking-routes/tracking-routes.module';
-import { ViolationsModule } from './modules/violations/violations.module';
-import { NgsiLdsModule } from './modules/ngsi-lds/ngsi-lds.module';
-import { StatisticsModule } from './modules/statistics/statistics.module';
-import { FloorsModule } from './modules/floors/floors.module';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { GetHealthUseCase } from './application/use-cases/health/get-health.use-case';
+import configuration from './infrastructure/config/configuration';
+import { AuthModule } from './infrastructure/di/auth.module';
+import { BuildingsModule } from './infrastructure/di/buildings.module';
+import { CamerasModule } from './infrastructure/di/cameras.module';
+import { DetectionsModule } from './infrastructure/di/detections.module';
+import { FloorsModule } from './infrastructure/di/floors.module';
+import { NgsiLdsModule } from './infrastructure/di/ngsi-lds.module';
+import { PersistenceModule } from './infrastructure/di/persistence.module';
+import { RealtimeModule } from './infrastructure/di/realtime.module';
+import { ResidentsModule } from './infrastructure/di/residents.module';
+import { StatisticsModule } from './infrastructure/di/statistics.module';
+import { TrackingRoutesModule } from './infrastructure/di/tracking-routes.module';
+import { UsersModule } from './infrastructure/di/users.module';
+import { ViolationsModule } from './infrastructure/di/violations.module';
+import { HealthController } from './presentation/http/controllers/health.controller';
+import { JwtAuthGuard } from './presentation/http/guards/jwt-auth.guard';
+import { RolesGuard } from './presentation/http/guards/roles.guard';
 
 @Module({
   imports: [
-    // Config module (global)
     ConfigModule.forRoot({
       isGlobal: true,
       load: [configuration],
       envFilePath: '.env',
     }),
 
-    // Database module
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
@@ -41,13 +40,14 @@ import { FloorsModule } from './modules/floors/floors.module';
         username: configService.get('database.username'),
         password: configService.get('database.password'),
         database: configService.get('database.database'),
-        entities: [__dirname + '/**/*.entity{.ts,.js}'],
+        entities: [
+          __dirname + '/infrastructure/database/entities/*.orm-entity{.ts,.js}',
+        ],
         synchronize: configService.get('database.synchronize'),
         logging: configService.get('database.logging'),
       }),
     }),
 
-    // HTTP module for AI service calls
     HttpModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
@@ -57,26 +57,30 @@ import { FloorsModule } from './modules/floors/floors.module';
       }),
     }),
 
+    PersistenceModule,
+    RealtimeModule,
     UsersModule,
     AuthModule,
-    CamerasModule,
-    ResidentsModule,
-    DetectionsModule,
-    TrackingRoutesModule,
-    ViolationsModule,
-    NgsiLdsModule,
-    StatisticsModule,
+    BuildingsModule,
     FloorsModule,
+    ResidentsModule,
+    ViolationsModule,
+    DetectionsModule,
+    CamerasModule,
+    StatisticsModule,
+    NgsiLdsModule,
+    TrackingRoutesModule,
   ],
-  controllers: [AppController],
+  controllers: [HealthController],
   providers: [
-    AppService,
-    // Apply JWT guard globally
+    {
+      provide: GetHealthUseCase,
+      useFactory: () => new GetHealthUseCase(),
+    },
     {
       provide: APP_GUARD,
       useClass: JwtAuthGuard,
     },
-    // Apply Roles guard globally
     {
       provide: APP_GUARD,
       useClass: RolesGuard,
