@@ -2,20 +2,21 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from '../src/app.module';
 import { Repository } from 'typeorm';
 import * as bcrypt from 'bcrypt';
-import {
-  Building,
-  BuildingStatus,
-} from '../src/modules/buildings/entities/building.entity';
-import { User, UserRole } from '../src/modules/users/entities/user.entity';
+import { BuildingStatus } from '../src/domain/entities/building.entity';
+import { UserRole } from '../src/domain/entities/user.entity';
+import { BuildingOrmEntity } from '../src/infrastructure/database/entities/building.orm-entity';
+import { UserOrmEntity } from '../src/infrastructure/database/entities/user.orm-entity';
 import { getRepositoryToken } from '@nestjs/typeorm';
 
 async function seed() {
   const app = await NestFactory.createApplicationContext(AppModule);
 
-  const buildingRepo = app.get<Repository<Building>>(
-    getRepositoryToken(Building),
+  const buildingRepo = app.get<Repository<BuildingOrmEntity>>(
+    getRepositoryToken(BuildingOrmEntity),
   );
-  const userRepo = app.get<Repository<User>>(getRepositoryToken(User));
+  const userRepo = app.get<Repository<UserOrmEntity>>(
+    getRepositoryToken(UserOrmEntity),
+  );
 
   const building = await buildingRepo.save({
     name: 'Vinhomes Central Park',
